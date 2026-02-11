@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
@@ -67,7 +69,7 @@ class StatisticsViewModel @Inject constructor(
     ) { habits, completions, selectedId, timePeriod ->
         val heatmapData = generateHeatmapData(habits, completions, selectedId, timePeriod)
         val selectedHabitStats = selectedId?.let { id ->
-            calculateHabitStats(habits.find { it.id == id }, completions)
+            calculateHabitStats(habits.find { it.id == id }, completions, timePeriod)
         }
 
         StatisticsUiState(
@@ -117,30 +119,34 @@ class StatisticsViewModel @Inject constructor(
 
     private fun calculateHabitStats(
         habit: Habit?,
-        completions: List<Completion>
+        completions: List<Completion>,
+        timePeriod: TimePeriod
     ): HabitStats? {
         if (habit == null) return null
 
-        val habitCompletions = completions.filter { it.habitId == habit.id }
+        // Filter completions to only include those within the selected time period
+        val periodStartDate = today.minusDays(timePeriod.days.toLong() - 1)
+        val habitCompletions = completions.filter { completion ->
+            completion.habitId == habit.id &&
+            LocalDate.parse(completion.date).let { date ->
+                !date.isBefore(periodStartDate) && !date.isAfter(today)
+            }
+        }
         val completedDays = habitCompletions.count { it.isCompleted }
 
-        val createdDate = LocalDate.ofEpochDay(habit.createdAt / (24 * 60 * 60 * 1000))
-        val daysSinceCreation = java.time.temporal.ChronoUnit.DAYS.between(createdDate, today).toInt() + 1
+        // Use the time period days for the completion rate calculation
+        val totalDays = timePeriod.days
 
-        val completionPercentage = if (daysSinceCreation > 0) {
-            (completedDays.toFloat() / daysSinceCreation) * 100
-        } else {
-            0f
-        }
+        val completionPercentage = (completedDays.toFloat() / totalDays) * 100
 
-        val currentStreak = calculateHabitStreak(habit.id, habitCompletions)
+        val currentStreak = calculateHabitStreak(habit.id, completions.filter { it.habitId == habit.id })
 
         return HabitStats(
             habit = habit,
             currentStreak = currentStreak,
             allTimeCompletionPercentage = completionPercentage,
             totalCompletions = completedDays,
-            totalDays = daysSinceCreation
+            totalDays = totalDays
         )
     }
 

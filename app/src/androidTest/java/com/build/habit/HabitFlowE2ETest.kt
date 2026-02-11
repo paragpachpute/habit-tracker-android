@@ -569,6 +569,194 @@ class HabitFlowE2ETest {
         composeRule.onNodeWithTag("time_period_week").assertIsDisplayed()
     }
 
+    @Test
+    fun perHabitCompletionRate_showsCorrectPercentage() {
+        val testHabitName = generateUniqueHabitName()
+
+        // Create a habit
+        createHabit(testHabitName)
+
+        // Navigate to Daily Tracker and complete the habit for today
+        composeRule.onNodeWithTag("nav_daily_tracker").performClick()
+        waitForText(testHabitName)
+
+        composeRule.onNodeWithText(testHabitName).performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+
+        // Navigate to Statistics
+        composeRule.onNodeWithTag("nav_statistics").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+
+        // Switch to Week view (7 days) for a more meaningful percentage
+        composeRule.onNodeWithTag("time_period_week").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        // Filter by the habit
+        composeRule.onNodeWithTag("habit_filter_dropdown").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        composeRule.onAllNodesWithText(testHabitName)[0].performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+
+        // Verify completion rate is displayed
+        composeRule.onNodeWithText("Completion Rate").assertIsDisplayed()
+        composeRule.onNodeWithTag("habit_completion_rate").assertIsDisplayed()
+
+        // Completed 1 day out of 7 days in week view = 14%
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithText("14%").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun perHabitCompletionRate_multipleCompletionsInWeek() {
+        val testHabitName = generateUniqueHabitName()
+
+        // Create a habit
+        createHabit(testHabitName)
+
+        // Navigate to Daily Tracker
+        composeRule.onNodeWithTag("nav_daily_tracker").performClick()
+        waitForText(testHabitName)
+
+        // Complete today
+        composeRule.onNodeWithText(testHabitName).performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        // Go to yesterday and complete
+        composeRule.onNodeWithTag("previous_day_button").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        composeRule.onNodeWithText(testHabitName).performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        // Return to today
+        composeRule.onNodeWithTag("date_display").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        // Navigate to Statistics
+        composeRule.onNodeWithTag("nav_statistics").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+
+        // Switch to Week view
+        composeRule.onNodeWithTag("time_period_week").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        // Filter by the habit
+        composeRule.onNodeWithTag("habit_filter_dropdown").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        composeRule.onAllNodesWithText(testHabitName)[0].performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+
+        // Verify completion rate is displayed
+        composeRule.onNodeWithText("Completion Rate").assertIsDisplayed()
+        composeRule.onNodeWithTag("habit_completion_rate").assertIsDisplayed()
+
+        // Completed 2 days out of 7 days in week view = 28%
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithText("28%").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun perHabitCompletionRate_zeroCompletions() {
+        val testHabitName = generateUniqueHabitName()
+
+        // Create a habit but don't complete it
+        createHabit(testHabitName)
+
+        // Navigate to Statistics
+        composeRule.onNodeWithTag("nav_statistics").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+
+        // Filter by the habit
+        composeRule.onNodeWithTag("habit_filter_dropdown").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        composeRule.onAllNodesWithText(testHabitName)[0].performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        // Verify completion rate shows 0%
+        composeRule.onNodeWithText("Completion Rate").assertIsDisplayed()
+        composeRule.onNodeWithTag("habit_completion_rate").assertIsDisplayed()
+        composeRule.onNodeWithText("0%").assertIsDisplayed()
+    }
+
+    @Test
+    fun perHabitStreak_showsCorrectStreak() {
+        val testHabitName = generateUniqueHabitName()
+
+        // Create a habit
+        createHabit(testHabitName)
+
+        // Navigate to Daily Tracker
+        composeRule.onNodeWithTag("nav_daily_tracker").performClick()
+        waitForText(testHabitName)
+
+        // Complete yesterday
+        composeRule.onNodeWithTag("previous_day_button").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(200)
+
+        composeRule.onNodeWithText(testHabitName).performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(200)
+
+        // Complete day before yesterday
+        composeRule.onNodeWithTag("previous_day_button").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(200)
+
+        composeRule.onNodeWithText(testHabitName).performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(200)
+
+        // Return to today
+        composeRule.onNodeWithTag("date_display").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        // Navigate to Statistics
+        composeRule.onNodeWithTag("nav_statistics").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(500)
+
+        // Filter by the habit
+        composeRule.onNodeWithTag("habit_filter_dropdown").performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        composeRule.onAllNodesWithText(testHabitName)[0].performClick()
+        composeRule.waitForIdle()
+        Thread.sleep(300)
+
+        // Verify streak is displayed - should be 2 (yesterday and day before)
+        composeRule.onNodeWithText("Current Streak").assertIsDisplayed()
+        composeRule.onNodeWithTag("habit_streak_value").assertIsDisplayed()
+
+        // Streak should be 2 consecutive days
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithText("2").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     // ==================== NAVIGATION TESTS ====================
 
     @Test

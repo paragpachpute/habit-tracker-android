@@ -520,12 +520,14 @@ private fun HabitStatsCard(stats: HabitStats) {
                 StatItem(
                     value = "${stats.currentStreak}",
                     label = "Current Streak",
-                    color = if (isDarkTheme) DarkMintGreen else MintGreen
+                    color = if (isDarkTheme) DarkMintGreen else MintGreen,
+                    testTag = "habit_streak_value"
                 )
                 StatItem(
                     value = "${stats.allTimeCompletionPercentage.toInt()}%",
                     label = "Completion Rate",
-                    color = if (isDarkTheme) DarkSoftPeach else SoftPeach
+                    color = if (isDarkTheme) DarkSoftPeach else SoftPeach,
+                    testTag = "habit_completion_rate"
                 )
             }
 
@@ -546,7 +548,8 @@ private fun HabitStatsCard(stats: HabitStats) {
 private fun StatItem(
     value: String,
     label: String,
-    color: androidx.compose.ui.graphics.Color
+    color: androidx.compose.ui.graphics.Color,
+    testTag: String = ""
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally
@@ -555,7 +558,8 @@ private fun StatItem(
             modifier = Modifier
                 .size(72.dp)
                 .clip(CircleShape)
-                .background(color),
+                .background(color)
+                .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             Text(
